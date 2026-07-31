@@ -2,6 +2,16 @@
 
 const $ = id => document.getElementById(id);
 
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+}
+
+// Glossary term annotation — degrades to a plain escaped label if
+// kv-glossary.js failed to load, so a missing script never breaks rendering.
+const T = (key, label) => window.kvGlossary ? kvGlossary.term(key, label) : escapeHtml(label);
+
 const STORAGE_KEY = 'kv_mortgage_inputs';
 
 const STAMP_DUTY_RATES = {
@@ -498,12 +508,12 @@ function renderPurchaseMode() {
   const lmiAmt      = estimateLMI(baseLoan, propertyPrice);
   const lmiRequired = lmiAmt > 0;
 
-  els.lvrDerived.textContent = `LVR: ${lvr.toFixed(1)}%${!lmiRequired ? '  ·  No LMI required' : ''}`;
+  els.lvrDerived.innerHTML = T('lvr', 'LVR') + `: ${lvr.toFixed(1)}%${!lmiRequired ? '  ·  No LMI required' : ''}`;
 
   if (lmiRequired) {
     els.lmiRow.classList.remove('hidden');
     const included = els.includeLMI.checked;
-    els.lmiAmountDerived.textContent = `Estimated LMI: ~${formatCurrency(lmiAmt)}${included ? ' (added to loan)' : ' (not included)'}`;
+    els.lmiAmountDerived.innerHTML = 'Estimated ' + T('lmi', 'LMI') + `: ~${formatCurrency(lmiAmt)}${included ? ' (added to loan)' : ' (not included)'}`;
     const totalLoan = baseLoan + (included ? lmiAmt : 0);
     els.purchaseLoanDerived.textContent = `Loan amount: ${formatCurrency(totalLoan)}`;
   } else {
