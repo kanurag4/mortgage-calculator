@@ -681,8 +681,8 @@ function renderChart(yearlyData) {
   if (mortgageChart) { mortgageChart.destroy(); mortgageChart = null; }
 
   const isDark = document.documentElement.classList.contains('dark');
-  const balanceColor = isDark ? '#f5a623' : '#1a3a5f';
-  const balanceFill  = isDark ? 'rgba(245,166,35,0.10)' : 'rgba(26,58,95,0.10)';
+  const balanceColor = isDark ? '#fbbf24' : '#12335e';
+  const balanceFill  = isDark ? 'rgba(251,191,36,0.10)' : 'rgba(18,51,94,0.10)';
 
   mortgageChart = new Chart(canvas, {
     type: 'line',
@@ -716,19 +716,19 @@ function renderChart(yearlyData) {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { labels: { color: '#93a0bd', boxWidth: 14, font: { size: 12 } } },
+        legend: { labels: { color: '#7b8eaa', boxWidth: 14, font: { size: 12 } } },
         tooltip: {
           callbacks: { label: ctx => ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}` },
         },
       },
       scales: {
         x: {
-          ticks: { color: '#93a0bd', maxTicksLimit: 10, font: { size: 11 } },
+          ticks: { color: '#7b8eaa', maxTicksLimit: 10, font: { size: 11 } },
           grid:  { color: 'rgba(34,48,82,0.5)' },
         },
         y: {
           ticks: {
-            color: '#93a0bd',
+            color: '#7b8eaa',
             font:  { size: 11 },
             callback: v => '$' + (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'),
           },

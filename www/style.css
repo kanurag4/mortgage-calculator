@@ -209,14 +209,14 @@ main {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  background: rgba(245, 166, 35, 0.12);
+  background: rgba(251, 191, 36, 0.12);
   color: var(--kv-accent);
   border-radius: 4px;
   padding: 1px 5px;
 }
 
 html:not(.dark) .auto-tag {
-  background: rgba(26, 58, 95, 0.1);
+  background: rgba(18, 51, 94, 0.1);
 }
 
 .reset-btn {
