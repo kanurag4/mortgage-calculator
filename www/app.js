@@ -528,10 +528,10 @@ function renderStressTest(inputs) {
   const stressRate  = inputs.annualRate + 0.03;
   const freqLabel   = { monthly: 'month', fortnightly: 'fortnight', weekly: 'week' }[inputs.frequency];
 
-  const effectivePrincipal = Math.max(inputs.principal - inputs.offsetBalance, 0);
-  const baseAmt = inputs.loanType === 'io'
-    ? interestOnlyRepayment(effectivePrincipal, inputs.annualRate, inputs.frequency)
-    : repaymentAmount(inputs.principal, inputs.annualRate, inputs.years, inputs.frequency);
+  // Like APRA, both figures are principal-and-interest over the full term, so "extra" is the cost of the 3% rise
+  // alone. (Before 2026-11-28 an interest-only loan compared IO-with-offset against P&I, so most of the "extra"
+  // was the switch to P&I, not the rate rise.)
+  const baseAmt    = repaymentAmount(inputs.principal, inputs.annualRate, inputs.years, inputs.frequency);
   const stressAmt  = repaymentAmount(inputs.principal, stressRate, inputs.years, inputs.frequency);
   const extra      = stressAmt - baseAmt;
 

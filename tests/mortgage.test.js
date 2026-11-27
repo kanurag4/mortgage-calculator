@@ -276,3 +276,12 @@ test('PERIODS: correct values', () => {
   assert.equal(PERIODS.fortnightly, 26);
   assert.equal(PERIODS.weekly, 52);
 });
+
+// 2026-11-28: extra repayments count during an interest-only period
+test('buildSchedule IO: extra repayments reduce the balance during the IO period', () => {
+  const base  = buildSchedule({ principal: 500000, annualRate: 0.06, years: 30, frequency: 'monthly', loanType: 'io', ioPeriodYears: 5 });
+  const extra = buildSchedule({ principal: 500000, annualRate: 0.06, years: 30, frequency: 'monthly', loanType: 'io', ioPeriodYears: 5, extraPerPeriod: 500 });
+  assert.equal(base[59].balance, 500000);
+  assert.ok(Math.abs(extra[59].balance - (500000 - 60 * 500)) < 1e-6, 'IO extras come straight off the balance');
+  assert.ok(extra[extra.length - 1].cumulativeInterest < base[base.length - 1].cumulativeInterest);
+});

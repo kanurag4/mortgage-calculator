@@ -57,8 +57,10 @@ function buildSchedule({
     const inIOPhase = loanType === 'io' && period <= ioPeriods;
 
     if (inIOPhase) {
-      payment = interest;
-      principalPaid = 0;
+      // Extra repayments still reduce the balance during an interest-only period (they were ignored before
+      // 2026-11-28); the P&I repayment is then recalculated on the lower balance when IO ends.
+      principalPaid = Math.min(extraPerPeriod, balance);
+      payment = interest + principalPaid;
     } else {
       // P&I phase — recompute required repayment if we just crossed the IO boundary
       let required;
