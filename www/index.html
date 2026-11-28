@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8fafc">
-  <meta name="description" content="See exactly how much your offset account saves and how many years extra repayments cut from your loan. P&amp;I vs interest-only, weekly/fortnightly/monthly. Free Australian mortgage calculator — no sign-up, no data shared.">
-  <title>Australian Mortgage Calculator — Offset, Extra Payments &amp; Interest | KashVector</title>
+  <meta name="description" content="Australian mortgage calculator: your repayment, total interest, and how much an offset account or extra repayments save. Weekly, fortnightly or monthly.">
+  <title>Mortgage Calculator Australia with Offset | KashVector</title>
   <link rel="canonical" href="https://kashvector.com/mortgage/">
-  <meta property="og:title" content="Australian Mortgage Calculator — Offset, Extra Payments &amp; Interest | KashVector">
-  <meta property="og:description" content="See exactly how much your offset account saves and how many years extra repayments cut from your loan. P&amp;I vs interest-only, weekly/fortnightly/monthly. Free Australian mortgage calculator — no sign-up, no data shared.">
+  <meta property="og:title" content="Mortgage Calculator Australia with Offset | KashVector">
+  <meta property="og:description" content="Australian mortgage calculator: your repayment, total interest, and how much an offset account or extra repayments save. Weekly, fortnightly or monthly.">
   <meta property="og:url" content="https://kashvector.com/mortgage/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="KashVector">
@@ -17,8 +17,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="KashVector — free stock valuation tools">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Australian Mortgage Calculator — Offset, Extra Payments &amp; Interest | KashVector">
-  <meta name="twitter:description" content="See exactly how much your offset account saves and how many years extra repayments cut from your loan. P&amp;I vs interest-only, weekly/fortnightly/monthly. Free Australian mortgage calculator — no sign-up, no data shared.">
+  <meta name="twitter:title" content="Mortgage Calculator Australia with Offset | KashVector">
+  <meta name="twitter:description" content="Australian mortgage calculator: your repayment, total interest, and how much an offset account or extra repayments save. Weekly, fortnightly or monthly.">
   <meta name="twitter:image" content="https://kashvector.com/og-image.png">
   <script type="application/ld+json">
   {
@@ -58,6 +58,7 @@
   <link rel="stylesheet" href="/kv-shared.css">
   <link rel="stylesheet" href="/kv-glossary.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/kv-simple.css">
 </head>
 <body>
 
@@ -71,6 +72,131 @@
 </header>
 <script src="/kv-banner.js"></script>
 
+<section class="kvs" id="simple" aria-label="Simple calculator">
+  <h2 class="kvs-q">What would your home loan really cost?</h2>
+  <p class="kvs-lead">See what you'd <strong>repay</strong> each time, how much of it is <strong>interest</strong>, and how much
+    sooner you could be debt-free by paying a little extra.</p>
+  <div class="kvs-how" aria-label="How a home loan works">
+    <div><b>1</b>The bank lends you the money and charges interest on what you still owe.</div>
+    <div><b>2</b>Each repayment covers the interest first; the rest pays down the loan.</div>
+    <div><b>3</b>Paying extra, or keeping savings in an offset account, cuts the interest you pay.</div>
+  </div>
+
+  <div class="kvs-step">
+    <h3><span class="kvs-num">1</span>Your loan</h3>
+    <div class="kvs-choices" id="sMode" role="group" aria-label="Buying or already have a loan">
+      <button type="button" class="kvs-choice" data-key="purchase" aria-pressed="false">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>
+        <span><b>I'm buying a home</b><small>We'll work out the loan from the price and your deposit.</small></span>
+      </button>
+      <button type="button" class="kvs-choice" data-key="loan" aria-pressed="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span><b>I already have a home loan</b><small>Or I know how much I want to borrow.</small></span>
+      </button>
+    </div>
+    <div id="sBuyQs" hidden>
+      <div class="kvs-row2">
+        <div class="kvs-field">
+          <label for="sPrice">Price of the home</label>
+          <div class="kvs-money"><span>$</span><input id="sPrice" inputmode="numeric" autocomplete="off"></div>
+        </div>
+        <div class="kvs-field">
+          <label for="sDeposit">Your savings for it <span class="kvs-sub">Deposit plus stamp duty</span></label>
+          <div class="kvs-money"><span>$</span><input id="sDeposit" inputmode="numeric" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="kvs-field">
+        <label for="sState">Which state? <span class="kvs-sub">Sets the stamp duty estimate</span></label>
+        <select id="sState" class="kvs-plain">
+          <option>NSW</option><option>VIC</option><option>QLD</option><option>SA</option>
+          <option>WA</option><option>TAS</option><option>ACT</option><option>NT</option>
+        </select>
+      </div>
+    </div>
+    <div class="kvs-field" id="sLoanQ">
+      <label for="sLoan">How much do you owe, or want to borrow?</label>
+      <div class="kvs-money"><span>$</span><input id="sLoan" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <p class="kvs-worked" id="sLoanLine"></p>
+  </div>
+
+  <div class="kvs-step">
+    <h3><span class="kvs-num">2</span>The loan's terms</h3>
+    <p class="kvs-hint">Your lender's offer or loan statement has these.</p>
+    <div class="kvs-field">
+      <label for="sRate">Interest rate</label>
+      <div class="kvs-money"><input id="sRate" class="kvs-nopre" inputmode="decimal" autocomplete="off"><span class="kvs-suffix">% a year</span></div>
+    </div>
+    <div class="kvs-field">
+      <label for="sYears">How many years to pay it off? <span class="kvs-sub" id="sYearsTxt"></span></label>
+      <input id="sYears" class="kvs-range" type="range" min="1" max="40" step="1">
+    </div>
+    <div class="kvs-field">
+      <span class="kvs-label">How often do you pay?</span>
+      <div class="kvs-pills" id="sFreq" role="group" aria-label="How often you pay">
+        <button type="button" class="kvs-pill" data-key="monthly" aria-pressed="true"><b>Monthly</b></button>
+        <button type="button" class="kvs-pill" data-key="fortnightly" aria-pressed="false"><b>Fortnightly</b></button>
+        <button type="button" class="kvs-pill" data-key="weekly" aria-pressed="false"><b>Weekly</b></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="kvs-step">
+    <h3><span class="kvs-num">3</span>Want to pay it off sooner? <span class="kvs-sub" style="display:inline">(optional)</span></h3>
+    <p class="kvs-hint">Leave these at $0 to see the standard loan.</p>
+    <div class="kvs-row2">
+      <div class="kvs-field">
+        <label for="sExtra" id="sExtraLabel">Extra on top of each repayment</label>
+        <div class="kvs-money"><span>$</span><input id="sExtra" inputmode="numeric" autocomplete="off"></div>
+      </div>
+      <div class="kvs-field">
+        <label for="sOffset">Savings in an offset account <span class="kvs-sub">Interest is only charged on the loan minus this</span></label>
+        <div class="kvs-money"><span>$</span><input id="sOffset" inputmode="numeric" autocomplete="off"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kvs-answer" id="sAnswer" aria-live="polite">
+    <div class="kvs-eyebrow"></div>
+    <div class="kvs-big"></div>
+    <p class="kvs-answer-sub"></p>
+    <div class="kvs-stats" id="sStats"></div>
+  </div>
+
+  <div class="kvs-answer good" id="sSaveBox" hidden>
+    <div class="kvs-eyebrow">Paying it off sooner</div>
+    <div class="kvs-big" id="sSaveBig"></div>
+    <p id="sSaveSub"></p>
+  </div>
+
+  <div class="kvs-card">
+    <h3>Where your repayments go</h3>
+    <div class="kvs-bars" id="sBars"></div>
+    <p class="kvs-note" id="sBarsNote"></p>
+  </div>
+
+  <div class="kvs-card">
+    <h3>How the loan shrinks</h3>
+    <p id="sTlText" style="margin:0"></p>
+    <div class="kvs-timeline" id="sTl"></div>
+    <div class="kvs-axis"><span>Year 1</span><span id="sTlEnd"></span></div>
+    <p class="kvs-note">Each bar is what you'd still owe at the end of that year.</p>
+  </div>
+
+  <div class="kvs-answer meh" id="sStressBox">
+    <div class="kvs-eyebrow" id="sStressEyebrow"></div>
+    <div class="kvs-big" id="sStressBig"></div>
+    <p id="sStressSub"></p>
+  </div>
+
+  <div class="kvs-card">
+    <h3>Good to know</h3>
+    <ul class="kvs-risks" id="sRisks"></ul>
+  </div>
+</section>
+
+<details class="kvs-finetune" id="fineTune">
+  <summary><span>Fine-tune the assumptions<small>Interest-only, stamp duty, LMI, the chart and the full repayment schedule</small></span></summary>
 <main>
   <div class="layout">
 
@@ -328,6 +454,7 @@
     </section>
   </div>
 </main>
+</details>
 
 <section class="tool-info">
   <div class="tool-about">
@@ -384,6 +511,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <script src="/kv-glossary-data.js"></script>
 <script src="/kv-glossary.js"></script>
+<script src="/kv-simple.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

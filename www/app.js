@@ -119,6 +119,7 @@ loadFromStorage();
 applyScenarioParams();
 applyProfilePrefill();
 bindEvents();
+initSimple();
 renderResults();
 if (!isNative) {
   bindCopyLinkButton();
@@ -422,6 +423,7 @@ function renderResults() {
   const inputs = getInputs();
   renderPurchaseMode();
   if (!inputs.principal || inputs.principal <= 0 || inputs.years <= 0) {
+    renderSimple(inputs, null);
     renderNextStepSuggestion(inputs.principal);
     return;
   }
@@ -435,6 +437,7 @@ function renderResults() {
   const freqRows   = frequencyComparison(inputs.principal, inputs.annualRate, inputs.years, inputs.offsetBalance);
   const yearlyData = annualSummary(schedule, inputs.frequency);
 
+  renderSimple(inputs, schedule, summary, baseline);   // first: a chart error must not blank the answer
   renderRepaymentDerived(inputs);
   renderSummaryCards(inputs, summary, baseline);
   renderSavingsBanner(summary, baseline, inputs);
@@ -773,4 +776,142 @@ function renderScheduleTable(schedule, frequency) {
 
 function capitalize(str) {
   return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+// ── Simple layout (2026-11-28) ────────────────────────────────────────────────
+// Three plain steps at the top, each a front-end for the real fields in "Fine-tune" (kv-simple.js links them), and
+// one answer drawn from the same schedule as the full results. Function declarations only: renderResults() runs
+// during page load, before any top-level const below this point would exist.
+function simpleFire(el) {
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function simpleFreqWord(f) { return { monthly: 'month', fortnightly: 'fortnight', weekly: 'week' }[f] || 'month'; }
+
+function initSimple() {
+  if (!window.kvSimple || !$('simple')) return;
+  const S = window.kvSimple;
+  S.link($('sPrice'), els.propertyPrice);
+  S.link($('sDeposit'), els.depositAmount);
+  S.link($('sState'), els.propertyState, { kind: 'select' });
+  S.link($('sLoan'), els.loanAmount);
+  S.link($('sRate'), els.annualRate, { kind: 'number', decimals: 2 });
+  S.link($('sYears'), els.loanTermYears, { kind: 'number', decimals: 0 });
+  S.link($('sExtra'), els.extraPerPeriod);
+  S.link($('sOffset'), els.offsetBalance);
+  S.group($('sMode'), key => {
+    const btn = document.querySelector('#inputModeToggle .toggle-btn[data-val="' + key + '"]');
+    if (btn) btn.click();
+  });
+  S.group($('sFreq'), key => {
+    els.frequencySelect.value = key;
+    simpleFire(els.frequencySelect);
+  });
+}
+
+function renderSimple(inputs, schedule, summary, baseline) {
+  if (!window.kvSimple || !$('simple')) return;
+  const S = window.kvSimple, money = S.money;
+  S.syncAll();
+  S.press($('sMode'), inputMode);
+  S.press($('sFreq'), inputs.frequency);
+  $('sBuyQs').hidden = inputMode !== 'purchase';
+  $('sLoanQ').hidden = inputMode === 'purchase';
+  $('sYearsTxt').textContent = inputs.years + ' years';
+  const per = simpleFreqWord(inputs.frequency);
+  $('sExtraLabel').textContent = 'Extra on top of each ' + (per === 'month' ? 'monthly' : per === 'week' ? 'weekly' : 'fortnightly') + ' repayment';
+
+  // What the loan is made of (buying)
+  if (inputMode === 'purchase') {
+    const price = parseMoney(els.propertyPrice), deposit = parseMoney(els.depositAmount), stamp = parseMoney(els.stampDuty);
+    const netDeposit = Math.max(deposit - stamp, 0), baseLoan = Math.max(price - netDeposit, 0);
+    const lmi = baseLoan > 0 && price > 0 && els.includeLMI.checked ? estimateLMI(baseLoan, price) : 0;
+    const lvr = price > 0 ? baseLoan / price * 100 : 0;
+    $('sLoanLine').innerHTML = price > 0
+      ? 'Stamp duty about <b>' + money(stamp) + '</b> (a rough ' + escapeHtml(els.propertyState.value) + ' estimate), leaving <b>' + money(netDeposit) +
+        '</b> as your deposit. You\'d borrow <b>' + money(baseLoan + lmi) + '</b>' +
+        (lmi > 0 ? ', including about ' + money(lmi) + ' of lenders mortgage insurance (charged when the deposit is under 20% of the price; you\'re borrowing ' + lvr.toFixed(0) + '%).' : '.')
+      : '';
+  } else $('sLoanLine').textContent = '';
+
+  const box = $('sAnswer');
+  if (!schedule || !schedule.length) {
+    S.answer(box, { tone: '', eyebrow: 'Your repayment', big: '—', sub: 'Enter a loan amount above to see your repayments.' });
+    $('sStats').innerHTML = '';
+    $('sSaveBox').hidden = true;
+    // Nothing from the previous loan may stay on screen
+    $('sStressBox').hidden = true;
+    $('sBars').innerHTML = ''; $('sBarsNote').textContent = '';
+    $('sTl').innerHTML = ''; $('sTlText').textContent = ''; $('sTlEnd').textContent = '';
+    return;
+  }
+  $('sStressBox').hidden = false;
+
+  // The answer: the repayment itself is a figure, not a verdict, so this box stays neutral
+  const isIO = inputs.loanType === 'io' && inputs.ioPeriodYears > 0;
+  const required = isIO
+    ? interestOnlyRepayment(Math.max(inputs.principal - inputs.offsetBalance, 0), inputs.annualRate, inputs.frequency)
+    : repaymentAmount(inputs.principal, inputs.annualRate, inputs.years, inputs.frequency);
+  const each = required + inputs.extraPerPeriod;
+  const yrs = formatDuration(summary.periodsActual, inputs.frequency);
+  S.answer(box, {
+    tone: '',
+    eyebrow: 'Your repayment',
+    big: money(each) + ' a ' + per,
+    sub: (isIO ? 'Interest only for the first ' + inputs.ioPeriodYears + ' years (set under Fine-tune), then more. ' : '') +
+      'Over the life of the loan you\'d pay <b>' + money(summary.totalInterest) + '</b> in interest on top of the <b>' + money(inputs.principal) + '</b> you borrowed.',
+  });
+  $('sStats').innerHTML =
+    '<div><b>' + money(summary.totalPaid) + '</b><span>paid in total</span></div>' +
+    '<div><b>' + (summary.paidOff ? yrs : 'Not paid off') + '</b><span>' + (summary.paidOff ? 'until it\'s paid off' : 'within the term') + '</span></div>';
+
+  // Paying it off sooner (green when it saves something)
+  const saved = baseline.totalInterest - summary.totalInterest;
+  const sooner = baseline.periodsActual - summary.periodsActual;
+  $('sSaveBox').hidden = !(saved > 1);
+  if (saved > 1) {
+    $('sSaveBig').textContent = 'Saves ' + money(saved) + ' in interest';
+    $('sSaveSub').textContent = (sooner > 0 ? 'and you\'d be debt-free ' + formatDuration(sooner, inputs.frequency) + ' sooner' : 'over the life of the loan') +
+      ', compared with paying only the standard repayment' + (inputs.offsetBalance > 0 ? ' with no offset savings' : '') + '.';
+  }
+
+  // Where the money goes
+  S.bars($('sBars'), [
+    { label: 'Paying back what you borrowed', value: inputs.principal, cls: '' },
+    { label: 'Interest to the bank', value: summary.totalInterest, cls: 'alt' },
+  ]);
+  $('sBarsNote').textContent = 'For every $1 you borrow, you\'d pay back about $' + (summary.totalPaid / inputs.principal).toFixed(2) + ' in total.';
+
+  // How the loan shrinks
+  const yearly = annualSummary(schedule, inputs.frequency);
+  S.timeline($('sTl'), yearly.map(y => y.balance), { neutral: true, titles: yearly.map(y => 'Year ' + y.year + ': ' + money(y.balance) + ' owing') });
+  $('sTlEnd').textContent = 'Year ' + yearly.length;
+  const half = yearly.find(y => y.balance <= inputs.principal / 2);
+  $('sTlText').textContent = half
+    ? 'It shrinks slowly at first, because early repayments are mostly interest. You\'d owe half the loan after about ' + half.year + ' year' + (half.year === 1 ? '' : 's') + '.'
+    : 'It shrinks slowly at first, because early repayments are mostly interest.';
+
+  // If rates rise 3% (amber: a check, like the one banks run)
+  const stressRate = inputs.annualRate + 0.03;
+  const stressEach = repaymentAmount(inputs.principal, stressRate, inputs.years, inputs.frequency);
+  const baseEach = repaymentAmount(inputs.principal, inputs.annualRate, inputs.years, inputs.frequency);
+  $('sStressEyebrow').textContent = 'If rates rose 3% (to ' + (stressRate * 100).toFixed(1) + '%)';
+  // Same basis as the repayment shown above: extras included; an interest-only loan is compared on principal and
+  // interest at both rates (what it becomes when the interest-only years end).
+  const extra = inputs.extraPerPeriod;
+  $('sStressBig').textContent = money(stressEach + extra) + ' a ' + per;
+  $('sStressSub').textContent = (isIO
+    ? 'That\'s the full principal-and-interest repayment' + (extra > 0 ? ' plus your extra' : '') + ', against ' + money(baseEach + extra) + ' at today\'s rate once the interest-only years end.'
+    : 'That\'s ' + money(stressEach - baseEach) + ' more each ' + per + ' than the ' + money(each) + ' above' + (extra > 0 ? ' (your extra included in both)' : '') + '.') +
+    ' Banks check you could still afford this before they lend, so it\'s worth checking for yourself.';
+
+  // Good to know
+  S.list($('sRisks'), [
+    '<b>Rates change.</b> Most loans are variable: your repayment moves when the rate does.',
+    inputMode === 'purchase'
+      ? '<b>Stamp duty here is a rough estimate.</b> Your state has its own scale, and first-home buyers often pay less or nothing. Check your state revenue office.'
+      : '<b>A small extra adds up.</b> Try $100 in step 3 and see the interest saved.',
+    '<b>An offset account works like extra repayments</b> but the money stays yours to use. Each dollar in it saves interest at your loan rate.',
+    '<b>Paying more often only helps if you pay more.</b> Half your monthly repayment every fortnight adds up to one extra month a year, and that is where the saving comes from.',
+  ]);
 }
